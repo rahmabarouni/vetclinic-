@@ -105,6 +105,10 @@ src/
 
 ## Déploiement Production
 
+> 📘 Guide pas à pas pour un déploiement **gratuit** (Render + Neon + R2 + Vercel) :
+> voir [DEPLOY.md](./DEPLOY.md). Des `Dockerfile` sont fournis pour le backend
+> et le dashboard.
+
 ### HTTPS / TLS
 
 Le serveur Fastify ne doit **jamais** être exposé directement sur internet en HTTP.
