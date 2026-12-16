@@ -23,6 +23,7 @@ import notificationsRoutes from "./routes/notifications";
 import veterinariansRoutes from "./routes/veterinarians";
 import wsConversationsRoutes from "./routes/ws-conversations";
 import uploadsRoutes from "./routes/uploads";
+import filesRoutes from "./routes/files";
 import fcmRoutes from "./routes/fcm";
 import dashboardRoutes from "./routes/dashboard";
 import clientsRoutes from "./routes/clients";
@@ -136,6 +137,7 @@ export async function buildApp() {
   await fastify.register(veterinariansRoutes, { prefix: "/api/v1" });
   await fastify.register(wsConversationsRoutes, { prefix: "/api/v1" });
   await fastify.register(uploadsRoutes, { prefix: "/api/v1" });
+  await fastify.register(filesRoutes, { prefix: "/api/v1" });
   await fastify.register(fcmRoutes, { prefix: "/api/v1" });
   await fastify.register(dashboardRoutes, { prefix: "/api/v1" });
   await fastify.register(clientsRoutes, { prefix: "/api/v1" });

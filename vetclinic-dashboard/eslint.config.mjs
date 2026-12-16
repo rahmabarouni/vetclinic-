@@ -12,6 +12,10 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Local/manual smoke scripts (not part of app build).
+    "test_dashboard.js",
+    "test_dashboard_stats.js",
+    "test_medical_records.js",
   ]),
 ]);
 

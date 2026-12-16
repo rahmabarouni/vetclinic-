@@ -210,7 +210,11 @@ export async function backendLogin(email: string, password: string): Promise<{ t
   return res.json();
 }
 
-export async function backendFetch(token: string, path: string, init?: RequestInit): Promise<any> {
+export async function backendFetch<T = unknown>(
+  token: string,
+  path: string,
+  init?: RequestInit,
+): Promise<T> {
   const res = await fetch(`${API_BASE}${path}`, {
     ...init,
     headers: {
@@ -220,8 +224,8 @@ export async function backendFetch(token: string, path: string, init?: RequestIn
     },
   });
   if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
+    const err = (await res.json().catch(() => ({}))) as { error?: string };
     throw new Error(err.error || `Request failed (${res.status})`);
   }
-  return res.json();
+  return (await res.json()) as T;
 }

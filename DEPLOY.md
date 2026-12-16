@@ -6,7 +6,7 @@ Stack recommandée pour démarrer à coût zéro :
 |---|---|---|
 | API Fastify + WebSocket | **Render** (Docker, plan free) | Le service s'endort après ~15 min d'inactivité. |
 | Base PostgreSQL | **Neon** (0,5 Go) | Utiliser `?sslmode=require` dans `DATABASE_URL`. |
-| Stockage fichiers | **Cloudflare R2** (10 Go) | API S3-compatible, compatible avec le code MinIO. |
+| Stockage fichiers | **Backblaze B2** (10 Go) | S3-compatible, **sans carte bancaire**. bucket privé suffit. |
 | Emails | **Brevo** (300/jour, SMTP) | `SMTP_HOST=smtp-relay.brevo.com`, port 587. |
 | Dashboard Next.js | **Vercel** (Hobby) | Build automatique depuis `vetclinic-dashboard`. |
 | Push mobile | **Firebase Cloud Messaging** | Gratuit. |
@@ -36,28 +36,39 @@ npx prisma migrate deploy
 
 Ne **jamais** lancer `prisma db seed` en production.
 
-## 2. Stockage — Cloudflare R2
+## 2. Stockage — Backblaze B2 (sans carte bancaire)
 
-1. Créer un bucket R2 (ex. `vetclinic-uploads`).
-2. Créer un token API avec accès lecture/écriture sur ce bucket.
-3. Renseigner :
+> Cloudflare R2 demande une carte même sur le plan gratuit. Backblaze B2 offre
+> 10 Go gratuits **sans carte** à l’inscription. Le bucket reste **privé** :
+> l’API sert les photos via sa propre route publique `/api/v1/files/*`.
+
+1. Créer un compte sur <https://backblaze.com/sign-up/s3> (pas de carte demandée).
+2. **B2 Cloud Storage → Buckets → Create a bucket** :
+   - Name : `vetclinic-uploads` (doit être unique dans le monde).
+   - **Private** (ne pas le rendre public : cela demanderait une carte).
+3. Noter l’**Endpoint** affiché sur la page du bucket, par exemple :
+   `s3.eu-central-003.backblazeb2.com` → l’URL complète est
+   `https://s3.eu-central-003.backblazeb2.com`.
+4. **App Keys → Create Application Key** :
+   - Allow access to : le bucket `vetclinic-uploads`.
+   - Permissions : **Read and Write** (et **List** si disponible).
+   - Copier **keyID** et **applicationKey** (affichés une seule fois).
+
+Variables à utiliser :
 
 ```env
-MINIO_ENDPOINT=https://<ACCOUNT_ID>.r2.cloudflarestorage.com
-MINIO_ROOT_USER=<ACCESS_KEY_ID>
-MINIO_ROOT_PASSWORD=<SECRET_ACCESS_KEY>
-MINIO_REGION=auto
-MINIO_FORCE_PATH_STYLE=false
-MINIO_PUBLIC_URL=https://pub-xxxxxxxx.r2.dev
+MINIO_ENDPOINT=https://s3.eu-central-003.backblazeb2.com
+MINIO_ROOT_USER=<keyID>
+MINIO_ROOT_PASSWORD=<applicationKey>
+MINIO_REGION=eu-central-003
+MINIO_FORCE_PATH_STYLE=true
 ```
 
-- Créer le bucket `vetclinic-uploads` **avant** le premier démarrage (le code le
-  crée automatiquement si le token a le droit `CreateBucket`).
-- Activer l'accès public (r2.dev) ou brancher un domaine custom, puis mettre
-  l'URL dans `MINIO_PUBLIC_URL`. Sans cela, les photos/pièces jointes sont
-  stockées mais les URLs renvoyées ne sont pas lisibles publiquement.
-- Sans `MINIO_PUBLIC_URL`, l'API renvoie l'URL path-style du endpoint S3
-  (adaptée à MinIO local uniquement).
+- Remplacer `eu-central-003` par la région réelle indiquée par Backblaze.
+- Ne pas remplir `MINIO_PUBLIC_URL` : sur Render, l’API utilise automatiquement
+  `RENDER_EXTERNAL_URL + /api/v1/files`.
+- Le bucket doit exister avant le premier démarrage (le code essaie de le créer,
+  mais la clé n’a peut-être pas le droit `CreateBucket`).
 
 ## 3. Backend — Render
 
@@ -82,11 +93,11 @@ JWT_SECRET=<généré automatiquement par le blueprint Render>
 JWT_EXPIRES_IN=7d
 CORS_ORIGIN=https://<dashboard>.vercel.app
 TRUSTED_PROXY=true
-MINIO_ENDPOINT=https://<ACCOUNT_ID>.r2.cloudflarestorage.com
-MINIO_ROOT_USER=<R2_ACCESS_KEY>
-MINIO_ROOT_PASSWORD=<R2_SECRET_KEY>
-MINIO_REGION=auto
-MINIO_FORCE_PATH_STYLE=false
+MINIO_ENDPOINT=https://s3.eu-central-003.backblazeb2.com
+MINIO_ROOT_USER=<B2_KEY_ID>
+MINIO_ROOT_PASSWORD=<B2_APPLICATION_KEY>
+MINIO_REGION=eu-central-003
+MINIO_FORCE_PATH_STYLE=true
 MAIL_MODE=smtp
 SMTP_HOST=smtp-relay.brevo.com
 SMTP_PORT=587
@@ -146,7 +157,7 @@ npx prisma migrate status
 ```
 
 - Se connecter au dashboard avec un compte réel (pas les comptes de démo).
-- Tester un upload de document (R2).
+- Tester un upload de photo (B2) et ouvrir l’URL renvoyée dans le navigateur.
 - Tester un email (mot de passe oublié) — vérifier les logs Render.
 - Tester le chat WebSocket entre deux clients.
 - Vérifier que `/docs` renvoie 404 en production.

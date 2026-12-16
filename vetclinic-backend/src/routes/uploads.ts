@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { FastifyInstance } from "fastify";
 import { ALLOWED_MIME_TYPES, MAX_FILE_SIZE } from "../plugins/minio";
 
@@ -39,7 +40,8 @@ export default async function uploadsRoutes(fastify: FastifyInstance) {
 
     const ext = data.filename.split(".").pop() || "bin";
     const timestamp = Date.now();
-    const random = Math.random().toString(36).substring(2, 8);
+    // Clé impossible à deviner : ces fichiers sont servis par une route publique.
+    const random = randomBytes(8).toString("hex");
     const key = `uploads/${timestamp}-${random}.${ext}`;
 
     const { url } = await fastify.minio.uploadFile(key, buffer, data.mimetype);

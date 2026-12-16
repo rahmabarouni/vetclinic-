@@ -106,3 +106,9 @@ desktop.ini
 *.swp
 *.swo
 *.iml
+
+# Local/manual dashboard smoke scripts
+vetclinic-dashboard/test_dashboard.js
+vetclinic-dashboard/test_dashboard_stats.js
+vetclinic-dashboard/test_medical_records.js
+

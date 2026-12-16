@@ -34,11 +34,9 @@ services:
       - key: MINIO_ROOT_PASSWORD
         sync: false
       - key: MINIO_REGION
-        value: auto
-      - key: MINIO_FORCE_PATH_STYLE
-        value: "false"
-      - key: MINIO_PUBLIC_URL
         sync: false
+      - key: MINIO_FORCE_PATH_STYLE
+        value: "true"
       - key: MAIL_MODE
         value: smtp
       - key: SMTP_HOST

@@ -54,12 +54,26 @@ export default fp(async (fastify: FastifyInstance) => {
   const endpoint = process.env.MINIO_ENDPOINT || "http://localhost:9000";
   const accessKeyId = getMinioUser();
   const secretAccessKey = getMinioPassword();
+  // MinIO local utilise us-east-1 + path-style. Cloudflare R2 ou un autre
+  // fournisseur S3-compatible peut nécessiter "auto" et le virtual-host style.
+  const region = process.env.MINIO_REGION?.trim() || "us-east-1";
+  const forcePathStyle =
+    process.env.MINIO_FORCE_PATH_STYLE?.trim().toLowerCase() !== "false";
+  // URL publique optionnelle (R2 r2.dev / CDN / route /api/v1/files).
+  // Sur Render, RENDER_EXTERNAL_URL est fourni automatiquement : on sert alors
+  // les fichiers via notre propre route, ce qui évite un bucket public (et une
+  // carte bancaire chez Cloudflare / Backblaze).
+  const configuredPublicUrl = process.env.MINIO_PUBLIC_URL?.trim().replace(/\/+$/, "");
+  const renderUrl = process.env.RENDER_EXTERNAL_URL?.trim().replace(/\/+$/, "");
+  const publicUrl =
+    configuredPublicUrl ||
+    (renderUrl ? `${renderUrl}/api/v1/files` : undefined);
 
   const s3 = new S3Client({
     endpoint,
-    region: "us-east-1",
+    region,
     credentials: { accessKeyId, secretAccessKey },
-    forcePathStyle: true,
+    forcePathStyle,
   });
 
   await ensureBucket(s3, BUCKET_NAME);
@@ -78,7 +92,9 @@ export default fp(async (fastify: FastifyInstance) => {
       );
       return {
         key,
-        url: `${endpoint}/${BUCKET_NAME}/${key}`,
+        url: publicUrl
+          ? `${publicUrl}/${key}`
+          : `${endpoint}/${BUCKET_NAME}/${key}`,
       };
     },
     getPresignedUrl: async (key: string, expiresIn: number = 3600) => {
