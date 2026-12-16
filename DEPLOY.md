@@ -44,7 +44,8 @@ Ne **jamais** lancer `prisma db seed` en production.
 
 1. Créer un compte sur <https://backblaze.com/sign-up/s3> (pas de carte demandée).
 2. **B2 Cloud Storage → Buckets → Create a bucket** :
-   - Name : `vetclinic-uploads` (doit être unique dans le monde).
+   - Name : `vetclinic-uploads-tonprenom` (doit être unique dans le monde).
+   - **Copie ce nom exact** : il devra être mis dans `MINIO_BUCKET`.
    - **Private** (ne pas le rendre public : cela demanderait une carte).
 3. Noter l’**Endpoint** affiché sur la page du bucket, par exemple :
    `s3.eu-central-003.backblazeb2.com` → l’URL complète est
@@ -58,6 +59,7 @@ Variables à utiliser :
 
 ```env
 MINIO_ENDPOINT=https://s3.eu-central-003.backblazeb2.com
+MINIO_BUCKET=<nom exact du bucket créé dans B2>
 MINIO_ROOT_USER=<keyID>
 MINIO_ROOT_PASSWORD=<applicationKey>
 MINIO_REGION=eu-central-003
@@ -67,8 +69,10 @@ MINIO_FORCE_PATH_STYLE=true
 - Remplacer `eu-central-003` par la région réelle indiquée par Backblaze.
 - Ne pas remplir `MINIO_PUBLIC_URL` : sur Render, l’API utilise automatiquement
   `RENDER_EXTERNAL_URL + /api/v1/files`.
-- Le bucket doit exister avant le premier démarrage (le code essaie de le créer,
-  mais la clé n’a peut-être pas le droit `CreateBucket`).
+- Si le nom ne correspond pas, tu auras `AccessDenied: not entitled` au
+  démarrage. Vérifie `MINIO_BUCKET` et que la clé est bien autorisée sur ce bucket.
+- Le bucket doit exister avant le premier démarrage. Le code ne tente plus de le
+  créer chez un fournisseur externe (B2/R2) : il journalise seulement un warning.
 
 ## 3. Backend — Render
 
@@ -94,6 +98,7 @@ JWT_EXPIRES_IN=7d
 CORS_ORIGIN=https://<dashboard>.vercel.app
 TRUSTED_PROXY=true
 MINIO_ENDPOINT=https://s3.eu-central-003.backblazeb2.com
+MINIO_BUCKET=<nom exact du bucket B2>
 MINIO_ROOT_USER=<B2_KEY_ID>
 MINIO_ROOT_PASSWORD=<B2_APPLICATION_KEY>
 MINIO_REGION=eu-central-003

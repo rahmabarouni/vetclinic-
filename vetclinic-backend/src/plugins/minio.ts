@@ -13,7 +13,9 @@ const ALLOWED_MIME_TYPES = [
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10 Mo
 
-const BUCKET_NAME = "vetclinic-uploads";
+// Backblaze B2 impose des noms de buckets uniques au monde : le nom est donc
+// configurable. défaut = MinIO local / developpement.
+const BUCKET_NAME = process.env.MINIO_BUCKET?.trim() || "vetclinic-uploads";
 
 export interface MinioPlugin {
   s3: S3Client;
@@ -26,27 +28,33 @@ export interface MinioPlugin {
   getPresignedUrl: (key: string, expiresIn?: number) => Promise<string>;
 }
 
-async function ensureBucket(s3: S3Client, bucket: string): Promise<void> {
+async function ensureBucket(
+  s3: S3Client,
+  bucket: string,
+  allowCreate: boolean,
+): Promise<void> {
   try {
     await s3.send(new HeadBucketCommand({ Bucket: bucket }));
+    return;
   } catch (err: any) {
-    const code = err.name || err.Code;
-    if (code === "BucketAlreadyOwnedByYou" || code === "BucketAlreadyExists") {
-      return;
-    }
-    if (err.name === "NotFound" || err.$metadata?.httpStatusCode === 404) {
+    // Les fournisseurs externes (B2, R2...) refusent souvent HeadBucket avec
+    // une clé limitée à un seul bucket, et refusent toujours CreateBucket.
+    // On ne fait jamais échouer le démarrage pour cette vérification.
+    const isMissing = err.name === "NotFound" || err.$metadata?.httpStatusCode === 404;
+    if (allowCreate && isMissing) {
       const { CreateBucketCommand } = await import("@aws-sdk/client-s3");
       try {
         await s3.send(new CreateBucketCommand({ Bucket: bucket }));
+        return;
       } catch (createErr: any) {
-        const createCode = createErr.name || createErr.Code;
-        if (createCode !== "BucketAlreadyOwnedByYou" && createCode !== "BucketAlreadyExists") {
-          throw createErr;
-        }
+        console.warn("[S3] Création du bucket impossible:", createErr.message || createErr);
+        return;
       }
-    } else {
-      console.warn("[MinIO] Impossible de vérifier/créer le bucket:", err.message || err);
     }
+    console.warn(
+      `[S3] Bucket "${bucket}" non vérifiable (${err.name || err.Code || err.$metadata?.httpStatusCode}):`,
+      err.message || err,
+    );
   }
 }
 
@@ -76,7 +84,10 @@ export default fp(async (fastify: FastifyInstance) => {
     forcePathStyle,
   });
 
-  await ensureBucket(s3, BUCKET_NAME);
+  // On ne crée automatiquement le bucket qu'avec MinIO local : B2/R2 exigent
+  // une clé séparée pour CreateBucket et le bucket doit déjà exister.
+  const isLocalEndpoint = /localhost|127\.0\.0\.1/.test(endpoint);
+  await ensureBucket(s3, BUCKET_NAME, isLocalEndpoint);
 
   fastify.decorate("minio", {
     s3,
