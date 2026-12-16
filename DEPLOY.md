@@ -111,7 +111,7 @@ FIREBASE_SERVICE_ACCOUNT_JSON=<json brut ou base64>
 Le blueprint `render.yaml` renseigne déjà la commande de démarrage :
 
 ```bash
-npx prisma migrate deploy && node dist/server.js
+sh start.sh   # exécute : npx prisma migrate deploy puis node dist/server.js
 ```
 
 Le port est lu depuis `PORT` (injecté par Render).

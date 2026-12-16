@@ -11,7 +11,9 @@ services:
     healthCheckPath: /health
     autoDeploy: true
     # Applique les migrations Prisma à chaque démarrage avant de lancer l'API.
-    dockerCommand: 'sh -c "npx prisma migrate deploy && node dist/server.js"'
+    # Script sans guillemets imbriqués : Render n'interprète pas correctement
+    # une commande `sh -c "... && ..."` dans un blueprint.
+    dockerCommand: sh start.sh
     envVars:
       - key: NODE_ENV
         value: production

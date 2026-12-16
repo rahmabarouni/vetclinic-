@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # ---------- Base ----------
-FROM node:20-bookworm-slim AS base
+FROM node:22-bookworm-slim AS base
 WORKDIR /app
 ENV NODE_ENV=production
 RUN apt-get update \
@@ -39,9 +39,10 @@ COPY package.json package-lock.json ./
 COPY prisma ./prisma
 COPY --from=prod-deps /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
+COPY start.sh ./start.sh
 
 # Utilisateur non-root fourni par l'image node.
 USER node
 
 EXPOSE 3000
-CMD ["node", "dist/server.js"]
+CMD ["sh", "start.sh"]
